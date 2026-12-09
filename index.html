@@ -41,6 +41,13 @@ p{margin:0 0 10px}
 .btn{background:var(--ink);color:var(--paper);border:0;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer;min-height:44px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.back{background:transparent;border:0;color:var(--ink);font:inherit;font-size:.88rem;font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 6px;margin:-8px 0 6px -6px;cursor:pointer;display:inline-flex;align-items:center}
+.navbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-8px 0 8px}
+.navbar .back{margin:0}
+.back:disabled{opacity:.55;cursor:not-allowed;text-decoration:none}
+#navhint{color:var(--mute);order:3;flex-basis:100%;text-align:right;margin-top:-6px}
+#navhint:empty{display:none}
+.readonly{border-left:4px solid var(--idle);padding:8px 12px;margin:10px 0;background:var(--sel)}
 button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--wait);outline-offset:2px}
 .letters{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
 .letters button{font:700 1.6rem Rockwell,"Roboto Slab",Georgia,serif;padding:14px 0;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
@@ -87,7 +94,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:.88rem}
 .tag.good{color:var(--ok)} .tag.bad{color:var(--bad)} .tag.mid{color:var(--wait)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .spacer{flex:1}
-body.print .brand,body.print .note{display:none}
+body.print .brand,body.print .note,body.print .navbar{display:none}
 .resumo table{font-size:.86rem}.resumo td{padding:6px}.resumo .small{font-size:.82rem}
 .note{color:var(--mute);font-size:.88rem;margin-top:24px}
 .grid6{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
@@ -322,16 +329,19 @@ const app=document.getElementById('app');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function go(){save();render();window.scrollTo(0,0)}
 
+function nav(back,next,ok,hint){return `<nav class="navbar" aria-label="Navegação entre as etapas">${back?`<button class="back" id="topback" type="button">← ${back}</button>`:'<span></span>'}<span class="spacer"></span>${next?`<span class="small" id="navhint">${ok?'':(hint||'')}</span><button class="back" id="topnext" type="button"${ok?'':' disabled'}>${next} →</button>`:''}</nav>`}
+function navOk(on){const n=document.getElementById('topnext'),h=document.getElementById('navhint');if(n)n.disabled=!on;if(h&&on)h.textContent=''}
 function render(){
   document.body.classList.toggle('print',!!(S.resumo&&S.round>=ROUNDS.length));
   if(new URLSearchParams(location.search).has('painel'))return panel();
   if(!S.k)return home();
-  if(!S.effect)return setup();
+  if(!S.effect||S.setupView)return setup();
   if(S.round<ROUNDS.length)return round();
+  if(S.review!=null&&!S.resumo)return round(S.review);
   return S.resumo?resumo():reveal();
 }
 function home(){
-  app.innerHTML=`<h1>Decidir com o teste rodando</h1>
+  app.innerHTML=`${nav(null,'Próximo',false,'Falta tocar na letra do grupo')}<h1>Decidir com o teste rodando</h1>
   <p class="muted">Laboratório de Growth Hacking Strategies. Vocês vão acompanhar um teste A/B dia a dia, com o diretor pedindo resposta, e decidir quando dá para confiar no resultado.</p>
   <div class="mission"><h3 style="margin-top:0">Missão do grupo (cerca de 30 minutos)</h3>
   <ol><li>Toquem na <b>letra</b> que o professor deu ao grupo.</li>
@@ -344,8 +354,8 @@ function home(){
   app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{S={k:b.dataset.k,effect:null,round:0,dec:[],why:[]};go()});
 }
 function setup(){
-  const sc=SC[S.k];
-  app.innerHTML=`<div class="card"><span class="chip">Teste ${S.k}</span>
+  const sc=SC[S.k],fixed=S.dec.length>0;
+  app.innerHTML=`${nav(fixed?null:'Letra','Rodada 1',fixed||!!S.effect,'Falta escolher o menor ganho')}<div class="card"><span class="chip">Teste ${S.k}</span>
   <h1>Antes de começar: quanto tempo o teste vai rodar</h1>
   <p>${sc.context}</p>
   <p>Hoje <b>10%</b> de quem abre a tela conclui o cadastro. Cerca de <b>2.000 pessoas por dia</b> caem em cada versão (menos no fim de semana).</p>
@@ -354,26 +364,35 @@ function setup(){
   ${EFFECTS.map(e=>`<label class="opt" data-e="${e.id}"><input type="radio" name="ef" value="${e.id}"><div><b>${e.label} &nbsp;<span class="muted small">(cadastro de ${e.from} para ${e.to})</span></b>
    <span class="small">${e.n} pessoas por versão · <span class="mag">${e.days} dias</span></span></div></label>`).join('')}
   <p class="small muted">Tabela calculada para 95% de significância (a meta da ferramenta) e 80% de chance de enxergar o ganho, se ele existir. Prazos arredondados para semanas completas, porque segunda não é sábado.</p>
-  <div class="row"><button class="btn ghost" id="back">Trocar a letra</button><span class="spacer"></span><button class="btn" id="ok" disabled>Definir o prazo e começar</button></div></div>`;
+  ${fixed?`<p class="readonly small"><b>Só para rever:</b> o prazo fica fixo depois da primeira decisão registrada.</p><div class="row"><button class="btn ghost" id="back">Voltar à rodada 1</button></div></div>`:
+  `<div class="row"><button class="btn ghost" id="back">Trocar a letra</button><span class="spacer"></span><button class="btn" id="ok" disabled>${S.effect?'Confirmar o prazo e voltar à rodada 1':'Definir o prazo e começar'}</button></div></div>`}`;
   let ch=null;
-  app.querySelectorAll('.opt').forEach(o=>o.onclick=()=>{app.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));o.classList.add('sel');o.querySelector('input').checked=true;ch=+o.dataset.e;document.getElementById('ok').disabled=false});
-  document.getElementById('ok').onclick=()=>{S.effect=ch;go()};
-  document.getElementById('back').onclick=()=>{S={k:null,effect:null,round:0,dec:[],why:[]};go()};
+  const opts=app.querySelectorAll('.opt');
+  if(!fixed)opts.forEach(o=>o.onclick=()=>{opts.forEach(x=>x.classList.remove('sel'));o.classList.add('sel');o.querySelector('input').checked=true;ch=+o.dataset.e;document.getElementById('ok').disabled=false;navOk(true)});
+  if(S.effect){const o=app.querySelector(`.opt[data-e="${S.effect}"]`);if(o){o.classList.add('sel');o.querySelector('input').checked=true;ch=S.effect;const ok=document.getElementById('ok');if(ok)ok.disabled=false}}
+  if(fixed)opts.forEach(o=>{o.querySelector('input').disabled=true;o.style.cursor='default'});
+  const toLetter=()=>{S={k:null,effect:null,round:0,dec:[],why:[]};go()},toRound=()=>{S.setupView=false;go()};
+  const conf=()=>{if(ch){S.effect=ch;S.setupView=false;go()}};
+  if(!fixed)document.getElementById('ok').onclick=conf;
+  document.getElementById('back').onclick=fixed?toRound:toLetter;
+  if(!fixed)document.getElementById('topback').onclick=toLetter;
+  document.getElementById('topnext').onclick=fixed?toRound:conf;
 }
 function deadline(){return EFFECTS.find(e=>e.id===S.effect).days}
 function prazoTxt(){const e=EFFECTS.find(e=>e.id===S.effect);return `dia ${e.days} (para detectar ${e.label})`}
-function round(){
-  const sc=SC[S.k],i=S.round,d=ROUNDS[i],s=stats(S.k,d),st=status(s),dl=deadline();
+function round(ro){
+  const rv=ro!=null,sc=SC[S.k],i=rv?ro:S.round,d=ROUNDS[i],s=stats(S.k,d),st=status(s),dl=deadline();
   const stopped=S.dec.findIndex(x=>x!=='continuar');
   const after=stopped>=0&&stopped<i;
-  app.innerHTML=`<div class="card">
+  app.innerHTML=`${rv?nav(i>0?'Rodada '+i:null,i<3?'Rodada '+(i+2):'O que era verdade',true):nav(i>0?'Rodada '+i:'Prazo',i<3?'Rodada '+(i+2):'O que era verdade',!!(S.dec[i]||(S.draft&&S.draft[i]&&S.draft[i].d)),'Falta escolher uma saída')}<div class="card">
    <div class="row"><span class="chip">Teste ${S.k}</span><span class="chip">Rodada ${i+1} de 4</span><span class="spacer"></span></div>
    <p class="small" style="margin:8px 0 0"><b>Prazo definido pelo grupo:</b> ${prazoTxt()}</p>
    <h1>Dia ${d} do teste</h1>
    <div class="progress"><i style="width:${Math.min(100,d/dl*100)}%"></i></div>
    <p class="small muted">${d>=dl?`O prazo definido pelo grupo (dia ${dl}) já chegou.`:`Faltam ${dl-d} dias para o prazo definido.`}</p>
    <div class="boss"><div><div class="who">Recado do diretor</div>“${sc.boss[i]}”</div></div>
-   ${after?`<div class="boss" style="border-color:var(--idle)"><div><div class="who" style="color:var(--mute)">Vocês já encerraram no dia ${ROUNDS[stopped]}</div>Veja o que o teste mostraria se tivesse continuado, e decidam de novo como se ainda estivesse rodando.</div></div>`:''}
+   ${rv?`<p class="readonly small"><b>Só para rever:</b> o teste já foi revelado; as decisões registradas não mudam.</p>`:''}
+   ${after&&!rv?`<div class="boss" style="border-color:var(--idle)"><div><div class="who" style="color:var(--mute)">Vocês já encerraram no dia ${ROUNDS[stopped]}</div>Veja o que o teste mostraria se tivesse continuado, e decidam de novo como se ainda estivesse rodando.</div></div>`:''}
    <div class="kpis">
     <div class="kpi a"><div class="lab">A · versão atual</div><div class="val">${pct(s.pa,2)}</div><div class="small muted">${int(s.ca)} cadastros de ${int(s.ta)} pessoas</div></div>
     <div class="kpi b"><div class="lab">B · versão nova</div><div class="val">${pct(s.pb,2)}</div><div class="small muted">${int(s.cb)} cadastros de ${int(s.tb)} pessoas</div></div>
@@ -396,13 +415,28 @@ function round(){
    ${DECISIONS.map(o=>`<label class="opt" data-d="${o.id}"><input type="radio" name="dc" value="${o.id}"><div><b>${o.t}</b><span class="small muted">${o.d}</span></div></label>`).join('')}
    <p class="small"><b>Por quê?</b> <span class="muted">(fica no resumo do final; o redator anota também no slide de registro)</span></p>
    <textarea id="why" placeholder="Ex.: o que vimos na tela e o que nos faria mudar de ideia"></textarea>
-   <p id="hint" style="margin:8px 0 0;text-align:right">Escolham uma decisão para registrar.</p><div class="row" style="margin-top:8px">${i>0?'<button class="btn ghost" id="back">Voltar</button>':''}<span class="spacer"></span><button class="btn" id="ok" disabled>${i<3?'Registrar e avançar':'Registrar e ver o que era verdade'}</button></div>
+   ${rv?`<div class="row" style="margin-top:8px">${i>0?'<button class="btn ghost" id="rprev">← Rodada anterior</button>':''}<span class="spacer"></span><button class="btn ghost" id="rend">O que era verdade</button>${i<3?'<button class="btn ghost" id="rnext">Próxima rodada →</button>':''}</div>`:
+   `<p id="hint" style="margin:8px 0 0;text-align:right">Escolham uma decisão para registrar.</p><div class="row" style="margin-top:8px"><button class="btn ghost" id="back">${i>0?'← Rodada anterior':'← Prazo'}</button><span class="spacer"></span><button class="btn" id="ok" disabled>${i<3?'Registrar e avançar':'Registrar e ver o que era verdade'}</button></div>`}
   </div>`;
-  let ch=null;
-  app.querySelectorAll('.opt').forEach(o=>o.onclick=()=>{app.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));o.classList.add('sel');o.querySelector('input').checked=true;ch=o.dataset.d;document.getElementById('ok').disabled=false;document.getElementById('hint').textContent=''});
-  const bk=document.getElementById('back');if(bk)bk.onclick=()=>{S.round--;go()};
-  if(S.dec[i]){const o=app.querySelector(`.opt[data-d="${S.dec[i]}"]`);if(o)o.click();document.getElementById('why').value=S.why[i]||''}
-  document.getElementById('ok').onclick=()=>{S.dec[i]=ch;S.why[i]=document.getElementById('why').value.slice(0,400);S.round++;go()};
+  let ch=null;const why=document.getElementById('why');
+  if(rv){
+    const o=app.querySelector(`.opt[data-d="${S.dec[i]}"]`);if(o){o.classList.add('sel');o.querySelector('input').checked=true}
+    app.querySelectorAll('.opt input').forEach(x=>x.disabled=true);app.querySelectorAll('.opt').forEach(x=>x.style.cursor='default');
+    why.value=S.why[i]||'';why.readOnly=true;
+    const back=()=>{S.review=null;go()},prev=()=>{S.review=i-1;go()},next=()=>{if(i<3){S.review=i+1;go()}else back()};
+    const tb=document.getElementById('topback');if(tb)tb.onclick=prev;document.getElementById('topnext').onclick=next;
+    const pv=document.getElementById('rprev'),nx=document.getElementById('rnext'),en=document.getElementById('rend');
+    if(pv)pv.onclick=prev;if(nx)nx.onclick=next;if(en)en.onclick=back;
+    return;
+  }
+  app.querySelectorAll('.opt').forEach(o=>o.onclick=()=>{app.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));o.classList.add('sel');o.querySelector('input').checked=true;ch=o.dataset.d;document.getElementById('ok').disabled=false;document.getElementById('hint').textContent='';navOk(true)});
+  const keep=()=>{S.draft=S.draft||{};S.draft[i]={d:ch,w:why.value.slice(0,400)}};
+  const back=()=>{keep();if(i>0)S.round--;else S.setupView=true;go()};
+  document.getElementById('back').onclick=back;document.getElementById('topback').onclick=back;
+  const pre=S.dec[i]?{d:S.dec[i],w:S.why[i]}:(S.draft&&S.draft[i])||null;
+  if(pre){if(pre.d){const o=app.querySelector(`.opt[data-d="${pre.d}"]`);if(o)o.click()}why.value=pre.w||''}
+  const reg=()=>{if(!ch)return;S.dec[i]=ch;S.why[i]=why.value.slice(0,400);if(S.draft)delete S.draft[i];S.round++;go()};
+  document.getElementById('ok').onclick=reg;document.getElementById('topnext').onclick=reg;
 }
 function reveal(){
   const sc=SC[S.k],dl=deadline(),s=stats(S.k,LAST);
@@ -410,7 +444,7 @@ function reveal(){
   const stop=S.dec.findIndex(x=>x!=='continuar');
   const rows=S.dec.map((dc,i)=>{const g=sc.good(dc,i),o=sc.ok(dc,i);
     return `<tr><td>Dia ${ROUNDS[i]}</td><td>${DECISIONS.find(x=>x.id===dc).t}${S.why[i]?`<div class="small muted">${esc(S.why[i])}</div>`:''}</td><td><span class="tag ${g?'good':o?'mid':'bad'}">${g?'✓ boa leitura':o?'! defensável':'✗ armadilha'}</span><div class="small muted" style="margin-top:4px">${sc.roundNote[i]}</div></td></tr>`}).join('');
-  app.innerHTML=`<div class="card"><div class="row"><span class="chip">Teste ${S.k}</span><span class="spacer"></span><button class="btn ghost" id="toresumo2" style="min-height:36px;padding:6px 12px">Resumo para print</button></div>
+  app.innerHTML=`${nav('Rever as rodadas (só leitura)','Resumo para print',true)}<div class="card"><div class="row"><span class="chip">Teste ${S.k}</span><span class="spacer"></span><button class="btn ghost" id="toresumo2" style="min-height:36px;padding:6px 12px">Resumo para print</button></div>
    <h1>O que era verdade</h1>
    <p>${sc.truth}</p>
    <div class="verdict ${sc.verdict}"><div class="small muted">Veredito certo</div><div class="big">${sc.verdictTxt}</div><p>${sc.verdictWhy}</p></div>
@@ -432,6 +466,8 @@ function reveal(){
   document.getElementById('outras').onclick=()=>{const box=document.getElementById('outrasbox'),bt=document.getElementById('outras');
     if(box.hidden){box.innerHTML=outras();box.hidden=false;bt.textContent='Esconder as outras letras';bt.setAttribute('aria-expanded','true')}
     else{box.hidden=true;bt.textContent='Ver as outras letras';bt.setAttribute('aria-expanded','false')}};
+  document.getElementById('topback').onclick=()=>{S.review=3;go()};
+  document.getElementById('topnext').onclick=()=>{S.resumo=true;go()};
   document.getElementById('again').onclick=()=>{S={k:null,effect:null,round:0,dec:[],why:[]};go()};
   document.getElementById('toresumo').onclick=document.getElementById('toresumo2').onclick=()=>{S.resumo=true;go()};
 }
@@ -449,7 +485,7 @@ function resumo(){
   const sc=SC[S.k];
   const rows=S.dec.map((dc,i)=>{const g=sc.good(dc,i),o=sc.ok(dc,i);
     return `<tr><td class="num"><b>Dia ${ROUNDS[i]}</b></td><td><b>${DECISIONS.find(x=>x.id===dc).t}</b>${S.why[i]?`<div class="small">${esc(S.why[i])}</div>`:'<div class="small muted">(sem porquê anotado)</div>'}</td><td><span class="tag ${g?'good':o?'mid':'bad'}">${g?'✓ boa leitura':o?'! defensável':'✗ armadilha'}</span></td></tr>`}).join('');
-  app.innerHTML=`<div class="card resumo">
+  app.innerHTML=`${nav('O que era verdade',null)}<div class="card resumo">
    <div class="row"><span class="chip">Teste ${S.k}</span><span class="chip">Resumo do grupo</span><span class="spacer"></span><span class="small muted">Growth Hacking · Lab A/B</span></div>
    <p class="small" style="margin:10px 0 6px">${sc.context}</p>
    <p class="small" style="margin:0 0 10px"><b>Prazo definido pelo grupo:</b> ${prazoTxt()}</p>
@@ -458,7 +494,7 @@ function resumo(){
   </div>
   <p class="small muted">Tirem um print desta tela: ela não fica salva em nenhum lugar fora deste celular.</p>
   <div class="row"><button class="btn ghost" id="back">Voltar ao que era verdade</button></div>`;
-  document.getElementById('back').onclick=()=>{S.resumo=false;go()};
+  document.getElementById('back').onclick=document.getElementById('topback').onclick=()=>{S.resumo=false;go()};
 }
 function panel(){
   const truths={A:0,B:0.06,C:0,D:0.12,E:-0.08,F:undefined,G:0.25};
