@@ -25,12 +25,12 @@ p{margin:0 0 10px}
 .brand .mba b{display:block;font-family:Rockwell,"Roboto Slab",Georgia,serif;font-size:1.1rem}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .brand img{filter:brightness(0) invert(1)}}
 :root[data-theme=dark] .brand img{filter:brightness(0) invert(1)}
-.theme{background:transparent;border:0;color:var(--ink);font:inherit;font-weight:600;font-size:.9rem;padding:4px 0;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;gap:10px}
-.theme .track{position:relative;width:52px;height:30px;border:2px solid var(--ink);border-radius:15px;background:transparent;flex:none}
-.theme .knob{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--ink);transition:left .15s}
-.theme .st{font-size:.78rem;color:var(--mute);min-width:24px}
-.theme[aria-checked=true] .track{background:var(--ink)}
-.theme[aria-checked=true] .knob{left:25px;background:var(--paper)}
+.theme{background:transparent;border:0;color:var(--mute);font:inherit;font-weight:600;font-size:.75rem;padding:4px 0;cursor:pointer;min-height:40px;display:inline-flex;align-items:center;gap:6px}
+.theme .track{position:relative;width:30px;height:18px;border:1.5px solid var(--mute);border-radius:9px;background:transparent;flex:none;box-sizing:border-box}
+.theme .knob{position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:var(--mute);transition:left .15s}
+.theme .st{font-size:.7rem;color:var(--mute);min-width:20px}
+.theme[aria-checked=true] .track{background:var(--mute)}
+.theme[aria-checked=true] .knob{left:14px;background:var(--paper)}
 .brandright{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .card{background:var(--paper);border:1px solid var(--line);padding:16px 18px;margin:0 0 16px}
 .mission{background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--ink);padding:14px 18px;margin:16px 0}
@@ -252,8 +252,8 @@ const SC = {
   }
 };
 const DECISIONS = [
-  {id: 'adotar', t: 'Parar e adotar B', d: 'Encerrar o teste e levar a versão nova para todos.'},
-  {id: 'continuar', t: 'Continuar', d: 'Deixar o teste rodando até a próxima rodada.'},
+  {id: 'adotar', t: 'Adotar B e encerrar o teste', d: 'Encerrar o teste e levar a versão nova para todos.'},
+  {id: 'continuar', t: 'Continuar o teste', d: 'Deixar o teste rodando até a próxima rodada.'},
   {id: 'descartar', t: 'Descartar B', d: 'Encerrar o teste e ficar com a versão atual (se o teste estiver com defeito, corrigir e repetir).'}
 ];
 
@@ -328,7 +328,7 @@ function home(){
   <div class="mission"><h3 style="margin-top:0">Missão do grupo (cerca de 30 minutos)</h3>
   <ol><li>Toquem na <b>letra</b> que o professor deu ao grupo.</li>
   <li>Escolham o <b>menor ganho que vale a pena detectar</b>; a tabela mostra quantos dias o teste precisa rodar.</li>
-  <li>Em cada uma das <b>4 rodadas</b>, decidam: parar e adotar, continuar ou descartar. O redator anota o porquê no slide de registro.</li>
+  <li>Em cada uma das <b>4 rodadas</b>, escolham uma de três saídas (adotar B e encerrar o teste, continuar o teste ou descartar B). O redator anota o porquê no slide de registro.</li>
   <li>Vejam <b>o que era verdade</b>. O redator tira um print do <b>resumo do grupo</b> e leva para a conversa com a turma.</li></ol></div>
   <p class="small muted">A/B: metade dos clientes, sorteada, vê a versão atual (A); a outra metade vê a nova (B).</p>
   <div class="card"><h2>A letra do grupo</h2>
