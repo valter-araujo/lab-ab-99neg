@@ -342,7 +342,7 @@ function setup(){
   <p>${sc.context}</p>
   <p>Hoje <b>10%</b> de quem abre a tela conclui o cadastro. Cerca de <b>2.000 pessoas por dia</b> caem em cada versão (menos no fim de semana).</p>
   <h3>Qual o menor ganho que vale a pena detectar?</h3>
-  <p class="small muted">Quanto menor o ganho que vocês querem enxergar, mais gente o teste precisa, e mais dias ele leva. Escolham uma linha: o número de dias é o prazo do grupo.</p>
+  <p class="small muted">Escolham o menor ganho que valeria a pena. Ganho pequeno exige mais dias (+20% leva 7; +5% leva 35). Esse número de dias é o prazo do grupo.</p>
   ${EFFECTS.map(e=>`<label class="opt" data-e="${e.id}"><input type="radio" name="ef" value="${e.id}"><div><b>${e.label} &nbsp;<span class="muted small">(cadastro de ${e.from} para ${e.to})</span></b>
    <span class="small">${e.n} pessoas por versão · <span class="mag">${e.days} dias</span></span></div></label>`).join('')}
   <p class="small muted">Tabela calculada para 95% de significância (a meta da ferramenta) e 80% de chance de enxergar o ganho, se ele existir. Prazos arredondados para semanas completas, porque segunda não é sábado.</p>
