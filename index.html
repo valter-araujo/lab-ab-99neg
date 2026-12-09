@@ -83,6 +83,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:.88rem}
 .verdict.g{background:var(--ok-soft);border-color:var(--ok)} .verdict.p{background:var(--bad-soft);border-color:var(--bad)} .verdict.f{background:var(--wait-soft);border-color:var(--wait)}
 .verdict .big{font-family:Rockwell,"Roboto Slab",Georgia,serif;font-size:1.35rem;font-weight:700}
 .tag{font-size:.78rem;font-weight:700;padding:1px 6px;white-space:nowrap;border:1px solid}
+.outra{border-top:1px solid var(--line);padding:12px 0}
 .tag.good{color:var(--ok)} .tag.bad{color:var(--bad)} .tag.mid{color:var(--wait)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .spacer{flex:1}
@@ -111,6 +112,7 @@ const EFFECTS = [
 ];
 const SC = {
   A: {
+    rule: 'Continuar nos dias 3 e 7; descartar a partir do dia 14.',
     context: 'O app testa um botão de cadastro novo, maior e com outra cor, na tela inicial.',
     boss: [
       'Deu 99%! Lança amanhã que eu já aviso o conselho.',
@@ -131,6 +133,7 @@ const SC = {
     ]
   },
   B: {
+    rule: 'Continuar até o dia 14; adotar no dia 21 (no dia 14 é defensável).',
     context: 'O app testa uma tela de boas-vindas nova, que explica em três passos o que fazer depois do cadastro.',
     boss: [
       'Está inconclusivo? Então não funciona. Desliga e partimos para outra.',
@@ -151,6 +154,7 @@ const SC = {
     ]
   },
   C: {
+    rule: 'Continuar nos dias 3 e 7; descartar a partir do dia 14.',
     context: 'O app testa um visual novo da tela inicial, com cores fortes e animações.',
     boss: [
       '+22%! É o melhor teste do ano.',
@@ -171,6 +175,7 @@ const SC = {
     ]
   },
   D: {
+    rule: 'Continuar no dia 3; não adotar a partir do dia 7 e testar outra versão.',
     context: 'O app testa um cadastro mais curto: tira duas perguntas de confirmação de dados.',
     boss: [
       'Nada ainda? Que demora.',
@@ -191,6 +196,7 @@ const SC = {
     ]
   },
   E: {
+    rule: 'Continuar nos dias 3 e 7; descartar a partir do dia 14.',
     context: 'O app testa um design novo, assinado por uma agência premiada, para a tela de cadastro.',
     boss: [
       'A tela nova ganhou prêmio de design. Já está na frente, né?',
@@ -211,6 +217,7 @@ const SC = {
     ]
   },
   F: {
+    rule: 'Continuar no dia 3; a partir do dia 7, encerrar e repetir com a divisão corrigida.',
     context: 'O app testa um fluxo de cadastro novo, carregado por outro sistema. O plano era dividir 50/50.',
     boss: [
       'Nada ainda.',
@@ -231,6 +238,7 @@ const SC = {
     ]
   },
   G: {
+    rule: 'Continuar no dia 3; adotar a partir do dia 7.',
     context: 'O app testa o cadastro com leitura do documento pela câmera: o cliente tira uma foto e os dados entram sozinhos.',
     boss: [
       'Mais de 30% em 3 dias! Lança hoje, antes que a concorrência copie.',
@@ -417,10 +425,25 @@ function reveal(){
    <table><tr><th>Rodada</th><th>Decisão e porquê</th><th>Avaliação</th></tr>${rows}</table>
    <h3>Para a conversa com a turma</h3>
    <p>Quando vocês pararam, o que o dia seguinte mostrou? E qual pergunta teriam feito ao time antes de decidir?</p>
+   <div class="row" style="margin-top:10px"><button class="btn ghost" id="outras" aria-expanded="false" aria-controls="outrasbox">Ver as outras letras</button></div>
+   <div id="outrasbox" hidden></div>
    <div class="row" style="margin-top:10px"><button class="btn ghost" id="again">Recomeçar</button><span class="spacer"></span><button class="btn" id="toresumo">Ver o resumo do grupo para print</button></div>
   </div>`;
+  document.getElementById('outras').onclick=()=>{const box=document.getElementById('outrasbox'),bt=document.getElementById('outras');
+    if(box.hidden){box.innerHTML=outras();box.hidden=false;bt.textContent='Esconder as outras letras';bt.setAttribute('aria-expanded','true')}
+    else{box.hidden=true;bt.textContent='Ver as outras letras';bt.setAttribute('aria-expanded','false')}};
   document.getElementById('again').onclick=()=>{S={k:null,effect:null,round:0,dec:[],why:[]};go()};
   document.getElementById('toresumo').onclick=document.getElementById('toresumo2').onclick=()=>{S.resumo=true;go()};
+}
+function outras(){
+  const ks=['A','B','C','D','E'];
+  return `<h2 style="margin-top:18px">O que cada letra escondia</h2>
+   <p class="small muted">Letras usadas pela turma (A a E). A resposta vale para o teste completo, lido no dia ${LAST}.</p>
+   ${ks.map(k=>{const sc=SC[k],v=sc.verdict;return `<div class="outra"><div class="row"><span class="chip">Teste ${k}</span>${k===S.k?'<span class="small"><b>(a de vocês)</b></span>':''}<span class="spacer"></span><span class="tag ${v==='g'?'good':v==='f'?'mid':'bad'}">${(v==='g'?'✓ ':v==='f'?'! ':'✗ ')+sc.verdictTxt.split(':')[0]}</span></div>
+    <p class="small" style="margin:6px 0 4px">${sc.context}</p>
+    <p class="small" style="margin:0 0 4px"><b>Armadilha:</b> ${sc.trap}</p>
+    <p class="small" style="margin:0 0 4px"><b>Veredito:</b> ${sc.verdictTxt}</p>
+    <p class="small" style="margin:0"><b>Decisão certa, rodada a rodada:</b> ${sc.rule}</p></div>`}).join('')}`;
 }
 function resumo(){
   const sc=SC[S.k];
